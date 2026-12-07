@@ -1,0 +1,225 @@
+// VIACAO CALANGO - MODELO LOGICO SIMPLIFICADO
+// Estrutura alinhada ao minimundo e ao script fisico MySQL.
+
+Enum status_onibus {
+  DISPONIVEL
+  EM_REVISAO
+  INATIVO
+}
+
+Enum status_viagem {
+  PLANEJADA
+  CONFIRMADA
+  EM_ANDAMENTO
+  CONCLUIDA
+  CANCELADA
+}
+
+Enum canal_venda {
+  INTERNET
+  GUICHE
+}
+
+Enum status_passagem {
+  RESERVADA
+  EMITIDA
+  CANCELADA
+}
+
+Enum tipo_desconto {
+  ANTECEDENCIA
+  PERCURSO_COMPLETO
+  NENHUM
+}
+
+Enum forma_pagamento {
+  CARTAO
+  DINHEIRO
+}
+
+Enum status_pagamento {
+  PENDENTE
+  APROVADO
+  RECUSADO
+  ESTORNADO
+}
+
+Table PESSOA {
+  id_pessoa int [pk, increment]
+  nome varchar(100) [not null]
+  cpf char(11) [not null, unique]
+  telefone varchar(20)
+  email varchar(100)
+}
+
+Table PASSAGEIRO {
+  id_pessoa int [pk, ref: > PESSOA.id_pessoa]
+}
+
+Table MOTORISTA {
+  id_pessoa int [pk, ref: > PESSOA.id_pessoa]
+  numero_cnh varchar(20) [not null, unique]
+  categoria_cnh varchar(5) [not null]
+}
+
+Table FUNCIONARIO {
+  id_pessoa int [pk, ref: > PESSOA.id_pessoa]
+  matricula varchar(20) [not null, unique]
+}
+
+Table TIPO_ONIBUS {
+  id_tipo_onibus int [pk, increment]
+  descricao varchar(30) [not null, unique, note: 'Leito, semi-leito ou executivo.']
+}
+
+Table ONIBUS {
+  id_onibus int [pk, increment]
+  id_tipo_onibus int [not null, ref: > TIPO_ONIBUS.id_tipo_onibus]
+  placa varchar(7) [not null, unique]
+  capacidade int [not null, note: 'Valores permitidos: 23, 28 ou 32.']
+  quilometragem_inicial decimal(10,2) [not null]
+  quilometragem_atual decimal(10,2) [not null]
+  status status_onibus [not null]
+}
+
+Table ASSENTO {
+  id_assento int [pk, increment]
+  id_onibus int [not null, ref: > ONIBUS.id_onibus]
+  numero int [not null]
+
+  indexes {
+    (id_onibus, numero) [unique]
+  }
+  Note: 'A quantidade de assentos deve corresponder à capacidade do ônibus.'
+}
+
+Table RODOVIARIA {
+  id_rodoviaria int [pk, increment]
+  nome varchar(100) [not null]
+  cidade varchar(100) [not null]
+  estado char(2) [not null]
+  endereco varchar(200)
+}
+
+Table ROTA {
+  id_rota int [pk, increment]
+  nome varchar(100) [not null]
+  ativa boolean [not null]
+}
+
+Table ROTA_PARADA {
+  id_rota_parada int [pk, increment]
+  id_rota int [not null, ref: > ROTA.id_rota]
+  id_rodoviaria int [not null, ref: > RODOVIARIA.id_rodoviaria]
+  ordem int [not null]
+  distancia_acumulada_km decimal(10,2) [not null]
+  permite_troca_motorista boolean [not null]
+
+  indexes {
+    (id_rota, ordem) [unique]
+  }
+  Note: 'Cada ocorrência de parada tem sua própria identificação; uma rodoviária pode aparecer mais de uma vez na rota.'
+}
+
+Table VIAGEM {
+  id_viagem int [pk, increment]
+  id_rota int [not null, ref: > ROTA.id_rota]
+  id_onibus int [not null, ref: > ONIBUS.id_onibus]
+  data_hora_partida datetime [not null]
+  data_hora_chegada_prevista datetime [not null]
+  status status_viagem [not null]
+}
+
+Table TARIFA {
+  id_tarifa int [pk, increment]
+  id_rota int [not null, ref: > ROTA.id_rota]
+  id_tipo_onibus int [not null, ref: > TIPO_ONIBUS.id_tipo_onibus]
+  id_parada_origem int [not null, ref: > ROTA_PARADA.id_rota_parada]
+  id_parada_destino int [not null, ref: > ROTA_PARADA.id_rota_parada]
+  valor decimal(10,2) [not null]
+  percentual_desconto_completo decimal(5,2) [not null]
+
+  indexes {
+    (id_rota, id_tipo_onibus, id_parada_origem, id_parada_destino) [unique]
+  }
+  Note: 'Tarifa definida por rota, tipo de serviço, origem e destino.'
+}
+
+Table FAIXA_ANTECEDENCIA {
+  id_faixa int [pk, increment]
+  dias_minimos int [not null]
+  dias_maximos int [not null]
+  percentual_desconto decimal(5,2) [not null]
+}
+
+Table GUICHE {
+  id_guiche int [pk, increment]
+  id_rodoviaria int [not null, ref: > RODOVIARIA.id_rodoviaria]
+  numero int [not null]
+  ativo boolean [not null]
+
+  indexes {
+    (id_rodoviaria, numero) [unique]
+  }
+}
+
+Table COMPRA {
+  id_compra int [pk, increment]
+  id_funcionario int [ref: > FUNCIONARIO.id_pessoa]
+  id_guiche int [ref: > GUICHE.id_guiche]
+  data_hora_compra datetime [not null]
+  canal_venda canal_venda [not null]
+  Note: 'Compra online não possui funcionário nem guichê; compra presencial exige os dois.'
+}
+
+Table PASSAGEM {
+  id_passagem int [pk, increment]
+  id_compra int [not null, ref: > COMPRA.id_compra]
+  id_passageiro int [not null, ref: > PASSAGEIRO.id_pessoa]
+  id_viagem int [not null, ref: > VIAGEM.id_viagem]
+  id_tarifa int [not null, ref: > TARIFA.id_tarifa]
+  id_assento int [not null, ref: > ASSENTO.id_assento]
+  id_parada_embarque int [not null, ref: > ROTA_PARADA.id_rota_parada]
+  id_parada_desembarque int [not null, ref: > ROTA_PARADA.id_rota_parada]
+  id_faixa int [ref: > FAIXA_ANTECEDENCIA.id_faixa]
+  data_hora_compra datetime [not null]
+  valor_original decimal(10,2) [not null]
+  percentual_desconto_aplicado decimal(5,2) [not null]
+  valor_desconto decimal(10,2) [not null]
+  valor_pago decimal(10,2) [not null]
+  tipo_desconto_aplicado tipo_desconto [not null]
+  status status_passagem [not null]
+  Note: 'Guarda os valores aplicados no momento da compra. O assento pode ser reutilizado em trechos não sobrepostos.'
+}
+
+Table PAGAMENTO {
+  id_pagamento int [pk, increment]
+  id_compra int [not null, ref: > COMPRA.id_compra]
+  forma_pagamento forma_pagamento [not null]
+  valor decimal(10,2) [not null]
+  status status_pagamento [not null]
+  data_hora_pagamento datetime
+  Note: 'Armazena o histórico de pagamentos e seus status.'
+}
+
+Table ESCALA_MOTORISTA {
+  id_escala int [pk, increment]
+  id_viagem int [not null, ref: > VIAGEM.id_viagem]
+  id_motorista int [not null, ref: > MOTORISTA.id_pessoa]
+  id_parada_inicio int [not null, ref: > ROTA_PARADA.id_rota_parada]
+  id_parada_fim int [not null, ref: > ROTA_PARADA.id_rota_parada]
+  data_hora_inicio_prevista datetime [not null]
+  data_hora_fim_prevista datetime [not null]
+  data_hora_inicio_real datetime
+  data_hora_fim_real datetime
+  km_previstos decimal(10,2) [not null]
+  km_percorridos decimal(10,2)
+}
+
+Table REVISAO {
+  id_revisao int [pk, increment]
+  id_onibus int [not null, ref: > ONIBUS.id_onibus]
+  data_revisao date [not null]
+  quilometragem_revisao decimal(10,2) [not null]
+  descricao varchar(255)
+}

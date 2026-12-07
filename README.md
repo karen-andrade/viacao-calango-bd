@@ -1,131 +1,125 @@
-# Viação Calango — Modelagem de Banco de Dados
+# Viação Calango — Projeto de Banco de Dados para disciplina 3PBD - FAETERJ
 
-## Sobre o projeto
+## 1. Objetivo
 
-O projeto **Viação Calango** consiste na modelagem de um banco de dados relacional para uma empresa de transporte rodoviário interestadual de passageiros.
+O banco de dados da Viação Calango representa as informações necessárias para uma empresa de transporte rodoviário interestadual. O sistema contempla pessoas, ônibus, rodoviárias, rotas, viagens, venda de passagens por trecho, pagamentos, escalas de motoristas e revisões dos veículos.
 
-O sistema tem como objetivo organizar e controlar as operações da empresa, incluindo cadastro de passageiros, motoristas e funcionários, gerenciamento de ônibus, rotas, viagens, passagens, tarifas, pagamentos e revisões dos veículos.
+O projeto foi mantido simples e limitado ao que está descrito no minimundo. O modelo lógico está no arquivo `viacao_calango.dbml` e o modelo físico está no arquivo `viacao_calango_mysql.sql`.
 
-A modelagem foi desenvolvida considerando regras de negócio relacionadas à venda de passagens por trechos, disponibilidade de assentos, escalas de motoristas, manutenção dos ônibus e controle financeiro.
+## 2. Tecnologias
 
-## Tecnologias utilizadas
+- **SGBD:** MySQL 8.0 ou superior.
+- **Mecanismo:** InnoDB.
+- **Modelagem lógica:** DBML, compatível com dbdiagram.io.
+- **Tipos monetários:** DECIMAL.
+- **Datas e horários:** DATE e DATETIME.
 
-- **DBML:** linguagem utilizada para descrever o modelo lógico do banco de dados.
-- **dbdiagram.io:** ferramenta utilizada para gerar a representação visual do modelo lógico.
-- **MySQL 8.0+:** Sistema Gerenciador de Banco de Dados (SGBD) escolhido para a implementação física.
+## 3. Estrutura do banco
 
-## Estrutura do projeto
+O modelo possui 19 tabelas, agrupadas por finalidade:
 
-O modelo lógico possui 19 tabelas, organizadas em cinco grupos:
+### Pessoas
 
-### 1. Pessoas
+- `PESSOA`: dados gerais de uma pessoa.
+- `PASSAGEIRO`: identifica pessoas que podem comprar passagens.
+- `MOTORISTA`: dados de habilitação dos motoristas.
+- `FUNCIONARIO`: dados dos funcionários.
 
-- `PESSOA`: armazena os dados pessoais compartilhados.
-- `PASSAGEIRO`: identifica as pessoas cadastradas como passageiros.
-- `MOTORISTA`: armazena informações específicas dos motoristas.
-- `FUNCIONARIO`: armazena informações dos funcionários.
+Uma mesma pessoa pode exercer mais de uma função, por isso as tabelas de função utilizam o identificador de `PESSOA` como chave primária e estrangeira.
 
-### 2. Transporte
+### Transporte
 
-- `TIPO_ONIBUS`: registra os tipos de serviço dos ônibus.
-- `ONIBUS`: armazena os dados dos veículos.
-- `ASSENTO`: controla os assentos disponíveis em cada ônibus.
-- `RODOVIARIA`: registra as rodoviárias.
-- `ROTA`: representa os trajetos da empresa.
-- `ROTA_PARADA`: identifica as rodoviárias e suas posições em cada rota.
-- `VIAGEM`: registra as viagens programadas e realizadas.
+- `TIPO_ONIBUS`: tipos de serviço — leito, semi-leito e executivo.
+- `ONIBUS`: placa, tipo, capacidade, quilometragem e situação do veículo.
+- `ASSENTO`: assentos pertencentes a cada ônibus.
+- `RODOVIARIA`: cadastro das rodoviárias, com cidade e estado.
+- `ROTA`: cadastro das rotas.
+- `ROTA_PARADA`: rodoviárias que compõem uma rota, em ordem definida.
+- `VIAGEM`: execução de uma rota em uma data e horário, utilizando um ônibus.
 
-### 3. Comercial
+### Comercial
 
-- `TARIFA`: armazena os valores cobrados por trecho e tipo de serviço.
-- `FAIXA_ANTECEDENCIA`: define os intervalos de antecedência para descontos.
-- `COMPRA`: registra as compras realizadas pelos clientes.
-- `PASSAGEM`: armazena os bilhetes emitidos e seus respectivos valores.
-- `PAGAMENTO`: registra os pagamentos e seu histórico.
+- `TARIFA`: preço de um trecho conforme rota, tipo de serviço, origem e destino; também guarda o desconto de percurso completo.
+- `FAIXA_ANTECEDENCIA`: faixas de dias e percentuais de desconto por compra antecipada.
+- `COMPRA`: agrupa uma ou mais passagens e identifica o canal de venda.
+- `PASSAGEM`: registra passageiro, viagem, assento, trecho e valores aplicados na compra.
+- `PAGAMENTO`: registra os pagamentos associados a uma compra e seus status.
 
-### 4. Operacional
+### Operação e atendimento
 
-- `ESCALA_MOTORISTA`: controla os períodos de direção dos motoristas.
-- `REVISAO`: registra as revisões e manutenções dos ônibus.
+- `ESCALA_MOTORISTA`: períodos de direção de cada motorista em uma viagem, com horários e quilometragem previstos e reais.
+- `REVISAO`: histórico de revisões dos ônibus.
+- `GUICHE`: guichês vinculados às rodoviárias.
 
-### 5. Atendimento
+## 4. Principais regras do minimundo
 
-- `GUICHE`: registra os guichês de atendimento das rodoviárias.
+1. Os ônibus possuem capacidade de 23, 28 ou 32 assentos.
+2. A quantidade de assentos cadastrados deve corresponder à capacidade do ônibus.
+3. O passageiro escolhe o tipo de serviço; a empresa seleciona um ônibus compatível e com capacidade suficiente para a demanda simultânea.
+4. A demanda de passageiros deve considerar a ocupação simultânea dos trechos, não apenas a quantidade total de passagens vendidas.
+5. Uma passagem identifica uma viagem, passageiro, assento, origem e destino.
+6. O embarque deve ocorrer antes do desembarque.
+7. O mesmo assento pode ser utilizado em trechos diferentes da viagem, desde que não exista sobreposição.
+8. A tarifa varia conforme rota, trecho e tipo de serviço.
+9. O desconto por antecedência é definido por faixas configuráveis.
+10. O desconto por percurso completo é configurado na tarifa. Quando os dois descontos forem aplicáveis, somente o maior será concedido.
+11. O valor original, o desconto aplicado e o valor pago são preservados na passagem.
+12. Uma compra pode conter várias passagens e possuir registros de pagamento.
+13. A venda pela internet é paga por cartão e não possui funcionário ou guichê associados. A venda presencial é feita por funcionário em guichê e paga em dinheiro.
+14. Cada período de direção respeita o limite de 6 horas ou 400 km, o que ocorrer primeiro.
+15. Após um período de direção, o motorista deve descansar pelo menos 12 horas.
+16. A troca de motorista ocorre somente em parada autorizada.
+17. A viagem só deve ser confirmada quando houver motorista disponível para cobrir os períodos necessários.
+18. A revisão do ônibus é necessária a cada 10.000 km desde a última revisão. Se não houver revisão anterior, considera-se a quilometragem inicial.
+19. Ônibus com revisão vencida ou em revisão não deve ser utilizado.
+20. O ônibus de uma viagem só pode ser substituído antes da primeira venda de passagem.
+21. A viagem possui status: planejada, confirmada, em andamento, concluída ou cancelada.
+22. Uma mesma rodoviária pode aparecer mais de uma vez na rota, em posições diferentes.
 
-## Principais regras de negócio
+## 5. O que o script SQL implementa
 
-O banco de dados foi estruturado para representar as seguintes regras:
+O arquivo físico contém comandos básicos para:
 
-1. Uma rota pode possuir diversas paradas, organizadas por ordem.
-2. Uma passagem pode corresponder a apenas um trecho de uma rota.
-3. O passageiro pode embarcar em uma parada e desembarcar em outra posterior.
-4. Os ônibus possuem capacidades de 23, 28 ou 32 passageiros.
-5. O tipo de serviço escolhido pelo passageiro deve ser compatível com o ônibus utilizado.
-6. A troca de ônibus de uma viagem é permitida somente antes da primeira venda de passagem.
-7. Os preços e descontos aplicados são armazenados no momento da compra.
-8. Os descontos por antecedência e percurso completo não são acumulados; aplica-se apenas o maior desconto elegível.
-9. Uma compra pode conter várias passagens.
-10. As vendas podem ocorrer pela internet ou presencialmente nos guichês.
-11. Os pagamentos possuem histórico de status, permitindo registrar tentativas e estornos.
-12. Um mesmo assento pode ser utilizado por passageiros diferentes em trechos que não se sobreponham.
-13. Os motoristas possuem limites de direção e períodos obrigatórios de descanso.
-14. As trocas de motoristas devem ocorrer em paradas autorizadas.
-15. Os ônibus devem passar por revisão a cada 10.000 km, considerando a quilometragem da última revisão ou a quilometragem inicial como referência.
+- criar o banco de dados;
+- criar as 19 tabelas;
+- definir chaves primárias e estrangeiras;
+- definir campos obrigatórios e valores únicos;
+- definir restrições CHECK para algumas condições simples;
+- cadastrar os três tipos de serviço iniciais.
 
-## Relacionamentos e integridade
+O script não utiliza procedures nem triggers. Essa escolha reduz a complexidade e facilita a leitura e a apresentação acadêmica.
 
-O modelo utiliza:
+## 6. Regras que dependem de validação da aplicação ou da operação
 
-- Chaves primárias (PK) para identificar unicamente os registros.
-- Chaves estrangeiras (FK) para estabelecer relacionamentos entre as tabelas.
-- Restrições `UNIQUE` para evitar duplicidade de informações.
-- Restrições de obrigatoriedade para campos que não podem ser nulos.
-- Relacionamentos compostos para garantir a consistência entre registros que dependem de mais de uma coluna.
-- ENUMs para representar conjuntos de valores controlados, como status de viagens, ônibus, passagens e pagamentos.
+As tabelas armazenam os dados necessários, mas algumas regras exigem comparação entre vários registros ou cálculos e, por isso, não são garantidas apenas pelas restrições simples do script:
 
-Também foi utilizada a especialização da entidade `PESSOA` em `PASSAGEIRO`, `MOTORISTA` e `FUNCIONARIO`, evitando a repetição dos dados pessoais.
+- gerar a quantidade correta de assentos para cada ônibus;
+- escolher automaticamente o ônibus de menor capacidade que comporte a demanda simultânea;
+- verificar a ordem das paradas de embarque e desembarque e se pertencem à rota da viagem;
+- impedir a venda do mesmo assento em trechos sobrepostos;
+- calcular e aplicar o maior desconto entre antecedência e percurso completo;
+- validar o limite de direção e o descanso de 12 horas dos motoristas;
+- verificar se a troca de motorista ocorre em parada autorizada e se há cobertura de motorista antes da confirmação;
+- bloquear a utilização de ônibus que atingiram o limite de revisão;
+- impedir a troca do ônibus após a primeira venda de passagem;
+- garantir que a forma de pagamento corresponda ao canal de venda.
 
-## Organização dos arquivos
+Essas regras permanecem no escopo do minimundo, mas sua validação deverá ocorrer na aplicação ou em uma etapa posterior de implementação. O modelo físico simplificado não deve ser apresentado como se já automatizasse todas elas.
 
-```text
-viacao-calango/
-│
-├── README.md
-│
-├── viacao_calango.dbml
-│
-└── viacao_calango_mysql.sql
-```
-
-- `README.md`: documentação geral do projeto.
-- `viacao_calango.dbml`: código do modelo lógico, utilizado para gerar o diagrama no dbdiagram.io.
-- `viacao_calango_mysql.sql`: script do modelo físico, destinado à criação e implementação do banco de dados no MySQL.
-
-## Como visualizar o modelo lógico
-
-1. Acesse [dbdiagram.io](https://dbdiagram.io/).
-2. Crie um novo diagrama.
-3. Abra o arquivo `viacao_calango.dbml`.
-4. Copie seu conteúdo.
-5. Cole o código no editor do dbdiagram.io.
-6. O diagrama será gerado automaticamente.
-
-## Como implementar o modelo físico
-
-Para implementar o banco de dados:
+## 7. Como executar
 
 1. Abra o MySQL Workbench ou outro cliente MySQL.
 2. Abra o arquivo `viacao_calango_mysql.sql`.
-3. Execute o script no ambiente MySQL 8.0 ou superior.
-4. Verifique a criação das tabelas, relacionamentos, índices, triggers e procedures.
+3. Execute o script em um ambiente de testes.
+4. O banco `viacao_calango` será criado com suas tabelas e os tipos de serviço iniciais.
+5. Para visualizar o modelo lógico, importe ou cole o conteúdo de `viacao_calango.dbml` no dbdiagram.io.
 
-## Objetivo acadêmico
+**Atenção:** o script começa apagando as tabelas existentes com esses nomes para recriá-las. Não execute em um banco que contenha dados que deseja preservar.
 
-O projeto tem como finalidade aplicar conceitos de modelagem de dados, normalização, integridade referencial, relacionamentos entre entidades e implementação de um banco de dados relacional para a disciplina 3PBD - FAETERJ.
+## 8. Arquivos do projeto
 
-A solução busca representar as principais operações de uma empresa de transporte rodoviário interestadual, mantendo a organização e a consistência das informações.
-
----
-
-**Projeto acadêmico — Viação Calango**  
-**Modelagem lógica e física de banco de dados**
+| Arquivo | Conteúdo |
+|---|---|
+| `viacao_calango.dbml` | Modelo lógico simplificado. |
+| `viacao_calango_mysql.sql` | Modelo físico em MySQL. |
+| `README.md` | Descrição do projeto, tabelas, regras e instruções de execução. |

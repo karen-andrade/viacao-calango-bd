@@ -85,7 +85,11 @@ O arquivo físico contém comandos básicos para:
 - definir chaves primárias e estrangeiras;
 - definir campos obrigatórios e valores únicos;
 - definir restrições CHECK para algumas condições simples;
-- cadastrar os três tipos de serviço iniciais.
+- cadastrar os três tipos de serviço iniciais;
+- apresentar exemplos de CRUD (INSERT, SELECT, UPDATE e DELETE) usando uma rodoviária de teste;
+- incluir consultas SELECT com JOIN para visualizar ônibus e tipos de serviço, paradas das rotas e passagens vendidas.
+
+O exemplo de CRUD cria uma rodoviária temporária, consulta seus dados, atualiza o endereço, consulta novamente e exclui apenas esse registro de teste. Ao final da execução, ele não permanece cadastrado.
 
 O script não utiliza procedures nem triggers. Essa escolha reduz a complexidade e facilita a leitura e a apresentação acadêmica.
 
@@ -113,6 +117,7 @@ Essas regras permanecem no escopo do minimundo, mas sua validação deverá ocor
 3. Execute o script em um ambiente de testes.
 4. O banco `viacao_calango` será criado com suas tabelas e os tipos de serviço iniciais.
 5. Para visualizar o modelo lógico, importe ou cole o conteúdo de `viacao_calango.dbml` no dbdiagram.io.
+6. Na parte final do SQL, confira os exemplos de CRUD e as consultas adicionais. Eles são executados em sequência; o registro de rodoviária criado para demonstração é excluído ao final.
 
 **Atenção:** o script começa apagando as tabelas existentes com esses nomes para recriá-las. Não execute em um banco que contenha dados que deseja preservar.
 
@@ -122,4 +127,4 @@ Essas regras permanecem no escopo do minimundo, mas sua validação deverá ocor
 |---|---|
 | `viacao_calango.dbml` | Modelo lógico simplificado. |
 | `viacao_calango_mysql.sql` | Modelo físico em MySQL. |
-| `README.md` | Descrição do projeto, tabelas, regras e instruções de execução. |
+| `README.md` | Descrição do projeto, tabelas, regras, CRUD e instruções de execução. |
